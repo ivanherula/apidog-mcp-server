@@ -77,7 +77,7 @@ export class ApidogClient {
 
     const json = (await response.json()) as ApiResponse<T>;
 
-    if (json.success === false) {
+    if (!json.success) {
       throw new ApidogApiError(response.status, JSON.stringify(json));
     }
 
@@ -126,7 +126,7 @@ export class ApidogClient {
 
     const json = (await response.json()) as ApiResponse<T>;
 
-    if (json.success === false) {
+    if (!json.success) {
       throw new ApidogApiError(response.status, JSON.stringify(json));
     }
 
@@ -146,7 +146,7 @@ export class ApidogClient {
     }
 
     const json = (await response.json()) as ApiResponse<T>;
-    if (json.success === false) {
+    if (!json.success) {
       throw new ApidogApiError(response.status, JSON.stringify(json));
     }
     return (json.data !== undefined ? json.data : json) as unknown as T;
