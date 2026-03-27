@@ -19,6 +19,7 @@ const server = createServer({
   projectId,
   branchId: process.env['APIDOG_BRANCH_ID'],
   baseUrl: process.env['APIDOG_BASE_URL'] || 'https://api.apidog.com/api/v1',
+  apiVersion: process.env['APIDOG_API_VERSION'] || '2024-03-28',
 });
 
 const transport = new StdioServerTransport();
