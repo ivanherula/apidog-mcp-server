@@ -7,6 +7,7 @@ import { registerTestScenarioTools } from './tools/test-scenarios.js';
 import { registerTestSuiteTools } from './tools/test-suites.js';
 import { registerTestDataTools } from './tools/test-data.js';
 import { registerRunnerTools } from './tools/runners.js';
+import { registerImportExportTools } from './tools/import-export.js';
 
 export function toolError(err: unknown): { content: [{ type: 'text'; text: string }] } {
   const message = err instanceof Error ? err.message : String(err);
@@ -27,6 +28,7 @@ export function createServer(config: Config): McpServer {
   registerTestSuiteTools(server, client);
   registerTestDataTools(server, client);
   registerRunnerTools(server, client);
+  registerImportExportTools(server, client);
 
   return server;
 }

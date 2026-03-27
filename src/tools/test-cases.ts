@@ -68,7 +68,7 @@ export function registerTestCaseTools(server: McpServer, client: ApidogClient): 
     'Create a new test case. Requires apiDetailId (from list_endpoints) and responseId.',
     {
       apiDetailId: z.coerce.number().describe('The API endpoint ID'),
-      responseId: z.coerce.number().describe('The response definition ID'),
+      responseId: z.coerce.string().describe('The response definition ID (must be a string — Apidog internal API requires string type)'),
       name: z.string().describe('Test case name'),
       path: z.string().describe('API path (e.g. /v2/users/{userId})'),
       categoryId: z.number().optional().describe('Category ID'),
@@ -97,7 +97,7 @@ export function registerTestCaseTools(server: McpServer, client: ApidogClient): 
     {
       testCases: z.array(z.object({
         apiDetailId: z.coerce.number().describe('The API endpoint ID'),
-        responseId: z.coerce.number().describe('The response definition ID'),
+        responseId: z.coerce.string().describe('The response definition ID (must be a string)'),
         name: z.string().describe('Test case name'),
         path: z.string().describe('API path'),
         categoryId: z.number().optional().describe('Category ID'),

@@ -10,6 +10,7 @@ export interface Config {
   projectId: string;
   branchId?: string;
   baseUrl: string;
+  apiVersion: string;
 }
 
 // Environments
@@ -232,6 +233,52 @@ export interface UpdateTestDataBody {
   name?: string;
   description?: string;
   csv?: string;
+}
+
+// Import/Export
+export type OverwriteBehavior = 'OVERWRITE_EXISTING' | 'AUTO_MERGE' | 'KEEP_EXISTING' | 'CREATE_NEW';
+
+export interface ImportOpenApiBody {
+  input: string | { url: string; basicAuth?: { username: string; password: string } };
+  options?: {
+    targetEndpointFolderId?: number;
+    targetSchemaFolderId?: number;
+    endpointOverwriteBehavior?: OverwriteBehavior;
+    schemaOverwriteBehavior?: OverwriteBehavior;
+    updateFolderOfChangedEndpoint?: boolean;
+    prependBasePath?: boolean;
+    deleteUnmatchedResources?: boolean;
+  };
+}
+
+export interface ImportResult {
+  counters: {
+    endpointCreated: number;
+    endpointUpdated: number;
+    endpointFailed: number;
+    endpointIgnored: number;
+    schemaCreated: number;
+    schemaUpdated: number;
+    schemaFailed: number;
+    schemaIgnored: number;
+    endpointFolderCreated?: number;
+    endpointFolderUpdated?: number;
+    schemaFolderCreated?: number;
+    schemaFolderUpdated?: number;
+  };
+  errors: Array<{ message: string; code: string }>;
+}
+
+export interface ExportOpenApiBody {
+  scope: {
+    type: 'ALL' | 'SELECTED_ENDPOINTS' | 'SELECTED_FOLDERS' | 'SELECTED_TAGS';
+    selectedEndpointIds?: number[];
+    selectedFolderIds?: number[];
+    selectedTags?: string[];
+    excludedByTags?: string[];
+  };
+  oasVersion?: '3.0' | '3.1' | '2.0';
+  exportFormat?: 'JSON' | 'YAML';
 }
 
 // Runners

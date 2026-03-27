@@ -15,12 +15,14 @@ export class ApidogClient {
   private readonly baseUrl: string;
   private readonly projectId: string;
   private readonly branchId?: string;
+  private readonly apiVersion: string;
 
   constructor(config: Config) {
     this.accessToken = config.accessToken;
     this.baseUrl = config.baseUrl;
     this.projectId = config.projectId;
     this.branchId = config.branchId;
+    this.apiVersion = config.apiVersion;
   }
 
   get project(): string {
@@ -75,7 +77,7 @@ export class ApidogClient {
 
     const json = (await response.json()) as ApiResponse<T>;
 
-    if (json.success === false) {
+    if (!json.success) {
       throw new ApidogApiError(response.status, JSON.stringify(json));
     }
 
@@ -98,6 +100,39 @@ export class ApidogClient {
     return this.request<T>('DELETE', path, body);
   }
 
+  async requestWithApiVersion<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    params?: Record<string, string>
+  ): Promise<T> {
+    const url = this.buildUrl(path, params);
+    const hdrs = this.headers();
+    hdrs['X-Apidog-Api-Version'] = this.apiVersion;
+    const response = await fetch(url, {
+      method,
+      headers: hdrs,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new ApidogApiError(response.status, `HTTP ${response.status}: ${text}`);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    const json = (await response.json()) as ApiResponse<T>;
+
+    if (!json.success) {
+      throw new ApidogApiError(response.status, JSON.stringify(json));
+    }
+
+    return (json.data !== undefined ? json.data : json) as unknown as T;
+  }
+
   async postForm<T>(path: string, formData: Record<string, string>): Promise<T> {
     const hdrs = this.headers();
     hdrs['Content-Type'] = 'application/x-www-form-urlencoded';
@@ -111,7 +146,7 @@ export class ApidogClient {
     }
 
     const json = (await response.json()) as ApiResponse<T>;
-    if (json.success === false) {
+    if (!json.success) {
       throw new ApidogApiError(response.status, JSON.stringify(json));
     }
     return (json.data !== undefined ? json.data : json) as unknown as T;
