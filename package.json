@@ -26,7 +26,7 @@
   "type": "module",
   "main": "./build/index.js",
   "bin": {
-    "apidog-mcp-server": "./build/index.js"
+    "apidog-mcp-server": "build/index.js"
   },
   "files": [
     "build",

@@ -36,5 +36,14 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build
+      - name: Check that npm would publish package.json as it is
+        run: |
+          set -o pipefail
+          npm publish --dry-run 2>&1 | tee "$RUNNER_TEMP/publish.txt"
+          if grep -qiE "auto-corrected|invalid and removed|No bin file" "$RUNNER_TEMP/publish.txt"; then
+            echo "::error::npm would change package.json when publishing (see the warnings above)"
+            exit 1
+          fi
       - name: Stage on npm (a maintainer approves it on npmjs.com)
         run: npm stage publish --provenance
