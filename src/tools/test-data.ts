@@ -53,7 +53,7 @@ export function registerTestDataTools(server: McpServer, client: ApidogClient): 
         relatedId: z.coerce.number().describe('The test case ID to attach this test data to'),
         environmentId: z.coerce.number().default(0).describe('Environment ID (0 = all environments)'),
         data: z.string().describe('CSV-formatted data. First line is header, subsequent lines are values.'),
-        columns: z.record(z.unknown()).describe('Column definitions matching the header names in the data field'),
+        columns: z.record(z.string(), z.unknown()).describe('Column definitions matching the header names in the data field'),
       },
       annotations: ADDITIVE,
     },
@@ -82,7 +82,7 @@ export function registerTestDataTools(server: McpServer, client: ApidogClient): 
       inputSchema: {
         testDataId: z.coerce.number().describe('Test data record ID to update'),
         data: z.string().optional().describe('Updated CSV data (header + rows)'),
-        columns: z.record(z.unknown()).optional().describe('Updated column definitions'),
+        columns: z.record(z.string(), z.unknown()).optional().describe('Updated column definitions'),
       },
       annotations: DESTRUCTIVE,
     },

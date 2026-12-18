@@ -30,6 +30,10 @@ All notable changes to `@ivanherula/apidog-mcp-server`. Versions follow [Semanti
 - `create_test_case` requires `categoryId`. The test case tools no longer offer `priority`, `status`, `precondition`,
   `steps`, `expectedResult` and `description`: Apidog does not store them on a test case.
 
+### Security
+- zod 4 (zod 3 can exhaust memory on oversized input) and updated dependencies of the MCP SDK (express, hono,
+  cross-spawn and others). `npm audit` reports no known vulnerabilities.
+
 ### Fixed
 - `create_test_case` and `bulk_create_test_cases` failed with "Invalid Parameter", because Apidog needs a
   `categoryId`. `bulk_create_test_cases` now creates each test case on its own (Apidog's bulk call rejected every
