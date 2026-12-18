@@ -100,6 +100,16 @@ describe('ApidogClient responses', () => {
     expect(error.message).not.toContain('test-token');
   });
 
+  it('says when Apidog cannot be reached, and why', async () => {
+    const { apidog, client } = setup();
+    apidog.on(() => {
+      throw new TypeError('fetch failed', { cause: new Error('connect ECONNREFUSED 127.0.0.1:9') });
+    });
+    await expect(client.get('/x')).rejects.toThrow(
+      'Could not reach Apidog at https://api.example.test: connect ECONNREFUSED 127.0.0.1:9'
+    );
+  });
+
   it('gives up when Apidog does not answer in time', async () => {
     const { apidog, client } = setup({ ...testConfig, timeoutMs: 20 });
     apidog.on(

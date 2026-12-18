@@ -108,7 +108,9 @@ export class ApidogClient {
       if (err instanceof Error && err.name === 'TimeoutError') {
         throw new Error(`Apidog did not answer within ${this.config.timeoutMs / 1000}s: ${method} ${path}`);
       }
-      throw err;
+      // fetch reports network failures as "fetch failed"; the cause says what actually went wrong.
+      const cause = err instanceof Error && err.cause instanceof Error ? err.cause.message : String(err);
+      throw new Error(`Could not reach Apidog at ${new URL(this.config.baseUrl).origin}: ${cause}`);
     }
 
     if (response.status === 204) {
