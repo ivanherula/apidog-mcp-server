@@ -87,7 +87,7 @@ export function registerTestSuiteTools(server: McpServer, client: ApidogClient):
         suiteId: z.coerce.number().describe('Test suite ID to update'),
         name: z.string().optional().describe('New name'),
         description: z.string().optional().describe('New description'),
-        items: z.array(z.record(z.unknown())).optional().describe('New suite items'),
+        items: z.array(z.record(z.string(), z.unknown())).optional().describe('New suite items'),
       },
       annotations: DESTRUCTIVE,
     },

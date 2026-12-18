@@ -160,9 +160,9 @@ export function registerImportExportTools(server: McpServer, client: ApidogClien
               'level, so folder names cannot contain "/". Missing folders are created. Used instead of tags.'
           ),
         tags: z.array(z.string()).optional().describe('Tags. Without folder, Apidog puts the endpoint in a sub-folder named after the first tag.'),
-        parameters: z.array(z.record(z.unknown())).optional().describe('OpenAPI parameter objects'),
-        requestBody: z.record(z.unknown()).optional().describe('OpenAPI requestBody object'),
-        responses: z.record(z.unknown()).optional().describe('OpenAPI responses object (defaults to {"200": {"description": "OK"}})'),
+        parameters: z.array(z.record(z.string(), z.unknown())).optional().describe('OpenAPI parameter objects'),
+        requestBody: z.record(z.string(), z.unknown()).optional().describe('OpenAPI requestBody object'),
+        responses: z.record(z.string(), z.unknown()).optional().describe('OpenAPI responses object (defaults to {"200": {"description": "OK"}})'),
         targetEndpointFolderId: z.coerce.number().optional().describe('Folder ID where the endpoint will be placed'),
         targetBranchId,
         moduleId,
@@ -208,7 +208,7 @@ export function registerImportExportTools(server: McpServer, client: ApidogClien
       description: 'Create or update one data model (schema) without writing a full spec: it is wrapped in a small OpenAPI document and imported.',
       inputSchema: {
         name: z.string().describe('Schema name (e.g., UserResponse)'),
-        schema: z.record(z.unknown()).describe('JSON Schema definition object'),
+        schema: z.record(z.string(), z.unknown()).describe('JSON Schema definition object'),
         targetSchemaFolderId: z.coerce.number().optional().describe('Folder ID where the schema will be placed'),
         targetBranchId,
         moduleId,

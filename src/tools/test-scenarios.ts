@@ -91,7 +91,7 @@ export function registerTestScenarioTools(server: McpServer, client: ApidogClien
       description: 'Set or update the steps in a test scenario (replaces all steps)',
       inputSchema: {
         scenarioId: z.coerce.number().describe('Test scenario ID'),
-        steps: z.array(z.record(z.unknown())).describe('Complete array of steps to set on the scenario'),
+        steps: z.array(z.record(z.string(), z.unknown())).describe('Complete array of steps to set on the scenario'),
       },
       annotations: DESTRUCTIVE,
     },
