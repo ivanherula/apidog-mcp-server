@@ -156,8 +156,8 @@ export function registerImportExportTools(server: McpServer, client: ApidogClien
           .string()
           .optional()
           .describe(
-            'Folder path for the endpoint, e.g. "Users/Admin" (Apidog\'s x-apidog-folder). "/" separates levels; ' +
-              'write "\\/" for a slash inside a folder name. Used instead of tags to place the endpoint.'
+            'Folder path for the endpoint, e.g. "Users/Admin" (Apidog\'s x-apidog-folder). Each "/" starts a new ' +
+              'level, so folder names cannot contain "/". Missing folders are created. Used instead of tags.'
           ),
         tags: z.array(z.string()).optional().describe('Tags. Without folder, Apidog puts the endpoint in a sub-folder named after the first tag.'),
         parameters: z.array(z.record(z.unknown())).optional().describe('OpenAPI parameter objects'),

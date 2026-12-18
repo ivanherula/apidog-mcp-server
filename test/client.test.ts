@@ -56,6 +56,28 @@ describe('ApidogClient requests', () => {
   });
 });
 
+describe('ApidogClient public API address', () => {
+  // Apidog's web-app address (/api/v1) accepts the export call but ignores oasVersion and exportFormat.
+  it('sends public API calls to the documented /v1 address', async () => {
+    const { apidog, client } = setup();
+    await client.publicRequest('POST', '/projects/1001/export-openapi', {});
+    const call = apidog.last();
+    expect(call.url.origin + call.url.pathname).toBe('https://api.example.test/v1/projects/1001/export-openapi');
+  });
+
+  it('uses the same rule for the EU region', async () => {
+    const { apidog, client } = setup({ ...testConfig, baseUrl: 'https://api.eu.example.test/api/v1' });
+    await client.publicRequest('POST', '/projects/1001/import-openapi', {});
+    expect(apidog.last().url.origin + apidog.last().url.pathname).toBe('https://api.eu.example.test/v1/projects/1001/import-openapi');
+  });
+
+  it('sends only the documented headers to the public API', async () => {
+    const { apidog, client } = setup({ ...testConfig, branchId: '3001' });
+    await client.publicRequest('POST', '/projects/1001/import-openapi', {});
+    expect(Object.keys(apidog.last().headers).sort()).toEqual(['authorization', 'content-type', 'x-apidog-api-version']);
+  });
+});
+
 describe('ApidogClient responses', () => {
   it('returns the data of a successful response', async () => {
     const { apidog, client } = setup();

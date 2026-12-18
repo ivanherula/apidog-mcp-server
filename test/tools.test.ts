@@ -42,6 +42,74 @@ describe('spec tools', () => {
 });
 
 describe('test case tools', () => {
+  it('create_test_case needs a category, because Apidog rejects test cases without one', async () => {
+    const { apidog, client, call } = await connect();
+    const missing = await client.callTool({
+      name: 'create_test_case',
+      arguments: { apiDetailId: 2001, responseId: '5001', name: 'Creates a user', path: '/users' },
+    });
+    expect(missing.isError).toBe(true);
+    expect(apidog.calls).toHaveLength(0);
+
+    await call('create_test_case', { apiDetailId: 2001, responseId: 5001, name: 'Creates a user', path: '/users', categoryId: 8001 });
+    expect(apidog.last().body).toMatchObject({ apiDetailId: 2001, responseId: '5001', categoryId: 8001 });
+  });
+
+  it('bulk_create_test_cases needs a category for each test case', async () => {
+    const { apidog, client } = await connect();
+    const missing = await client.callTool({
+      name: 'bulk_create_test_cases',
+      arguments: { testCases: [{ apiDetailId: 2001, responseId: '5001', name: 'Creates a user', path: '/users' }] },
+    });
+    expect(missing.isError).toBe(true);
+    expect(apidog.calls).toHaveLength(0);
+  });
+
+  it('bulk_create_test_cases creates them one by one and reports each', async () => {
+    const { apidog, call } = await connect();
+    let next = 9001;
+    apidog.on((req) => (req.method === 'POST' ? json({ success: true, data: { id: next++ } }) : undefined));
+
+    const testCases = ['Creates a user', 'Rejects an empty name'].map((name) => ({
+      apiDetailId: 2001, responseId: '5001', categoryId: 8001, name, path: '/users',
+    }));
+    expect(await call('bulk_create_test_cases', { testCases })).toEqual({
+      created: [{ name: 'Creates a user', id: 9001 }, { name: 'Rejects an empty name', id: 9002 }],
+      failed: [],
+    });
+    // Apidog's /test-cases/bulk call rejects every body tried, so each one is created on its own.
+    expect(apidog.calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual([
+      'POST /api/v1/projects/1001/test-cases',
+      'POST /api/v1/projects/1001/test-cases',
+    ]);
+  });
+
+  it('bulk_create_test_cases reports the ones that failed, as an error', async () => {
+    const { apidog, client } = await connect();
+    let n = 0;
+    apidog.on(() => (n++ === 0 ? json({ success: true, data: { id: 9001 } }) : json({ success: false, errorMessage: 'Invalid Parameter' }, 422)));
+
+    const testCases = ['Creates a user', 'Rejects an empty name'].map((name) => ({
+      apiDetailId: 2001, responseId: '5001', categoryId: 8001, name, path: '/users',
+    }));
+    const result = await client.callTool({ name: 'bulk_create_test_cases', arguments: { testCases } });
+    expect(result.isError).toBe(true);
+    const report = JSON.parse((result.content as Array<{ text: string }>)[0]!.text);
+    expect(report.created).toEqual([{ name: 'Creates a user', id: 9001 }]);
+    expect(report.failed).toEqual([{ name: 'Rejects an empty name', error: 'HTTP 422: Invalid Parameter' }]);
+  });
+
+  it('test case tools only offer fields that Apidog stores', async () => {
+    const { client } = await connect();
+    const tools = (await client.listTools()).tools;
+    const notStored = ['priority', 'status', 'precondition', 'steps', 'expectedResult', 'description'];
+    for (const name of ['create_test_case', 'update_test_case']) {
+      const fields = Object.keys(tools.find((t) => t.name === name)!.inputSchema.properties ?? {});
+      expect({ name, offered: fields.filter((f) => notStored.includes(f)) }).toEqual({ name, offered: [] });
+      expect(fields).toContain('tagIds');
+    }
+  });
+
   it('list_test_cases filters by endpoint and pages the result', async () => {
     const { apidog, call } = await connect();
     const cases = [1, 2, 3, 4, 5].map((id) => ({ id, apiDetailId: id % 2 === 0 ? 2001 : 2002 }));
@@ -170,7 +238,7 @@ describe('import and export tools', () => {
     expect(await call('import_postman_collection', { collection, targetEndpointFolderId: 4001 })).toEqual({ counters, errors: [] });
     const request = apidog.last();
     expect(request.method).toBe('POST');
-    expect(request.url.pathname).toBe('/api/v1/projects/1001/import-postman-collection');
+    expect(request.url.pathname).toBe('/v1/projects/1001/import-postman-collection');
     expect(request.headers['x-apidog-api-version']).toBe('2024-03-28');
     expect(request.body).toEqual({
       input: collection,

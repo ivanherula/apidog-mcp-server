@@ -69,6 +69,14 @@ export class ApidogClient {
   }
 
   private headers(options: RequestOptions): Record<string, string> {
+    if (options.publicApi) {
+      // Only what the public API documents; the branch goes in the request body there.
+      return {
+        Authorization: `Bearer ${this.config.accessToken}`,
+        'Content-Type': 'application/json',
+        'X-Apidog-Api-Version': this.config.apiVersion,
+      };
+    }
     return {
       Authorization: `Bearer ${this.config.accessToken}`,
       'x-project-id': this.config.projectId,
@@ -78,14 +86,22 @@ export class ApidogClient {
       'x-device-id': '@ivanherula/apidog-mcp-server',
       'Content-Type': options.form ? 'application/x-www-form-urlencoded' : 'application/json',
       Accept: 'application/json',
-      ...(options.publicApi ? { 'X-Apidog-Api-Version': this.config.apiVersion } : {}),
     };
   }
 
-  private url(path: string, params?: Record<string, string>): string {
-    const url = new URL(`${this.config.baseUrl}${path}`);
+  /**
+   * The web app's API lives under /api/v1 and the documented public API under /v1, on the same host. The web-app
+   * address also answers public calls, but ignores some of their options (such as oasVersion on export).
+   */
+  private get publicBaseUrl(): string {
+    return this.config.baseUrl.replace(/\/api\/v1\/?$/, '/v1');
+  }
+
+  private url(path: string, options: RequestOptions): string {
+    const base = options.publicApi ? this.publicBaseUrl : this.config.baseUrl;
+    const url = new URL(`${base}${path}`);
     url.searchParams.set('locale', 'en-US');
-    for (const [key, value] of Object.entries(params ?? {})) {
+    for (const [key, value] of Object.entries(options.params ?? {})) {
       url.searchParams.set(key, value);
     }
     return url.toString();
@@ -98,7 +114,7 @@ export class ApidogClient {
 
     let response: Response;
     try {
-      response = await this.fetch(this.url(path, options.params), {
+      response = await this.fetch(this.url(path, options), {
         method,
         headers: this.headers(options),
         body,

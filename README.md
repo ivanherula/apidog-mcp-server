@@ -65,8 +65,8 @@ in the project (update, delete and import tools), so the client can ask you befo
 ### Test cases (6)
 - `list_test_cases` — List test cases, filtered by endpoint ID, with pagination
 - `get_test_case` — Get full details of a single test case
-- `create_test_case` — Create a test case for an endpoint. Get `apiDetailId` from `list_endpoints` and `responseId` from `get_endpoint`.
-- `bulk_create_test_cases` — Create several test cases in one call
+- `create_test_case` — Create a test case for an endpoint. Needs `apiDetailId` from `list_endpoints`, `responseId` from `get_endpoint` and `categoryId` from `list_test_case_categories`.
+- `bulk_create_test_cases` — Create several test cases in one call, and see which were created and which failed
 - `update_test_case` — Update a test case: only the fields you give change
 - `delete_test_case` — Delete a test case
 
@@ -104,15 +104,17 @@ in the project (update, delete and import tools), so the client can ask you befo
 - `export_openapi` — Export the spec as OpenAPI 3.0, 3.1 or Swagger 2.0 (JSON or YAML): everything, or selected endpoints, folders or tags
 
 > **Folders on import:** `x-apidog-folder` (the `folder` option of `import_endpoint`) places an endpoint in a folder
-> path. Without it, Apidog uses the endpoint's first tag as a sub-folder inside `targetEndpointFolderId`. Leave out
-> both to put endpoints directly in the target folder.
+> path and creates the folders that are missing. Each `/` starts a new level, so folder names can't contain `/`.
+> Without it, Apidog uses the endpoint's first tag as a sub-folder inside `targetEndpointFolderId`. Leave out both to
+> put endpoints directly in the target folder.
 
 ### Runners (1)
 - `list_runners` — List self-hosted test runners
 
 ## How it talks to Apidog
 
-- The import and export tools use Apidog's [documented public API](https://openapi.apidog.io/import-export-1328063f0).
+- The import and export tools use Apidog's [documented public API](https://openapi.apidog.io/import-export-1328063f0)
+  (`/v1`, next to the web app's `/api/v1`).
 - The other tools use the API behind Apidog's web app. It is not documented, so Apidog can change it without notice.
   If a tool stops working, please [open an issue](https://github.com/ivanherula/apidog-mcp-server/issues).
 - The server talks only to `APIDOG_BASE_URL`. It sends no telemetry and stores nothing on disk.
