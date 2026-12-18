@@ -14,7 +14,7 @@ All notable changes to `@ivanherula/apidog-mcp-server`. Versions follow [Semanti
   `branchId` and `moduleId`.
 - Every tool tells the MCP client whether it only reads, adds, or can change or delete data.
 - `APIDOG_TIMEOUT_MS` setting (default 60 seconds).
-- Tests against a fake Apidog, CI on Node.js 22 and 24, and npm releases with provenance.
+- Tests against a fake Apidog, CI on Node.js 22, 24 and 26, and npm releases with provenance.
 
 ### Changed
 - Imports and exports use `APIDOG_BRANCH_ID` unless a call names another branch.
