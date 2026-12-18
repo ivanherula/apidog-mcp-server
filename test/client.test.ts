@@ -122,6 +122,23 @@ describe('ApidogClient responses', () => {
   });
 });
 
+describe('ApidogClient timeouts on changes', () => {
+  it('warns that a change that timed out may still be applied', async () => {
+    const apidog = fakeApidog();
+    const client = new ApidogClient({ ...testConfig, timeoutMs: 20 }, { fetch: apidog.fetch });
+    apidog.on(
+      (_call, signal) =>
+        new Promise<Response>((_resolve, reject) => {
+          signal?.addEventListener('abort', () => reject(signal.reason));
+        })
+    );
+    const error = (await client.publicRequest('POST', '/projects/1001/import-openapi', {}).catch((e: unknown) => e)) as Error;
+    expect(error.message).toContain('did not answer within');
+    expect(error.message).toContain('may still have been applied');
+    expect(error.message).toContain('APIDOG_TIMEOUT_MS');
+  });
+});
+
 describe('ApidogClient public API responses', () => {
   it('unwraps an import result that has data but no success field', async () => {
     const { apidog, client } = setup();

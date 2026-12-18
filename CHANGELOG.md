@@ -19,7 +19,8 @@ All notable changes to `@ivanherula/apidog-mcp-server`. Versions follow [Semanti
 ### Changed
 - Imports and exports use `APIDOG_BRANCH_ID` unless a call names another branch.
 - IDs are also accepted as strings (`"2001"`).
-- Error messages show Apidog's own message and are shortened when very long.
+- Error messages show Apidog's own message and are shortened when very long. They name the Apidog host when it
+  can't be reached, and warn when a change that timed out may still have been applied.
 - Requires Node.js 22 or newer (Node.js 18 and 20 no longer get security updates).
 
 ### Fixed

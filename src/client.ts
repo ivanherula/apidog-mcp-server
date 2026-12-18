@@ -106,7 +106,13 @@ export class ApidogClient {
       });
     } catch (err) {
       if (err instanceof Error && err.name === 'TimeoutError') {
-        throw new Error(`Apidog did not answer within ${this.config.timeoutMs / 1000}s: ${method} ${path}`);
+        const seconds = this.config.timeoutMs / 1000;
+        const warning =
+          method === 'GET'
+            ? ''
+            : ' The change may still have been applied: check in Apidog before you retry,' +
+              ' and raise APIDOG_TIMEOUT_MS for large imports.';
+        throw new Error(`Apidog did not answer within ${seconds}s: ${method} ${path}.${warning}`);
       }
       // fetch reports network failures as "fetch failed"; the cause says what actually went wrong.
       const cause = err instanceof Error && err.cause instanceof Error ? err.cause.message : String(err);
