@@ -2,8 +2,13 @@ import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 
 type TextResult = { content: [{ type: 'text'; text: string }]; isError?: true };
 
+/** A successful call. Text (e.g. a YAML export) is passed through as it is; anything else becomes JSON. */
 export function toolResult(data: unknown): TextResult {
-  return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+  if (data === undefined) {
+    return { content: [{ type: 'text', text: 'Done. Apidog sent no content back.' }] };
+  }
+  const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  return { content: [{ type: 'text', text }] };
 }
 
 /** A failed call. isError tells the MCP client (and the model) that the call did not work. */

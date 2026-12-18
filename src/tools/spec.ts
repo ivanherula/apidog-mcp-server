@@ -51,6 +51,26 @@ export function registerSpecTools(server: McpServer, client: ApidogClient): void
   );
 
   server.registerTool(
+    'get_endpoint',
+    {
+      description:
+        'Get one endpoint with its full definition: path, method, parameters, request body and responses. ' +
+        'A response\'s id is the responseId that create_test_case needs.',
+      inputSchema: {
+        endpointId: z.coerce.number().describe('Endpoint ID (from list_endpoints)'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ endpointId }) => {
+      try {
+        return toolResult(await api.getEndpoint(client, endpointId));
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  server.registerTool(
     'get_endpoint_statistics',
     {
       description: 'Get endpoint test coverage statistics',
