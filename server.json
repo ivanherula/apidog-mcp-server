@@ -1,0 +1,53 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ivanherula/apidog-mcp-server",
+  "title": "Apidog (unofficial)",
+  "description": "Apidog API specs and tests from your AI assistant: endpoints, test cases, scenarios, OpenAPI import",
+  "repository": {
+    "url": "https://github.com/ivanherula/apidog-mcp-server",
+    "source": "github"
+  },
+  "version": "0.2.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@ivanherula/apidog-mcp-server",
+      "version": "0.2.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "APIDOG_ACCESS_TOKEN",
+          "description": "Apidog API access token (Account Settings, API Access Token)",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "APIDOG_PROJECT_ID",
+          "description": "Apidog project ID",
+          "isRequired": true
+        },
+        {
+          "name": "APIDOG_BRANCH_ID",
+          "description": "Branch ID, for projects with branches"
+        },
+        {
+          "name": "APIDOG_BASE_URL",
+          "description": "Apidog API address; for the EU region use https://api.eu.apidog.com/api/v1",
+          "default": "https://api.apidog.com/api/v1"
+        },
+        {
+          "name": "APIDOG_API_VERSION",
+          "description": "X-Apidog-Api-Version header for the public import and export API",
+          "default": "2024-03-28"
+        },
+        {
+          "name": "APIDOG_TIMEOUT_MS",
+          "description": "How long to wait for Apidog before a call fails, in milliseconds",
+          "default": "60000"
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,14 @@
 
 All notable changes to `@ivanherula/apidog-mcp-server`. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.2.1
+
+### Added
+- Listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as
+  `io.github.ivanherula/apidog-mcp-server` (`server.json`, and `mcpName` in package.json). Each release is listed
+  there once its npm version is public.
+- The README says that this is a community project, not affiliated with Apidog.
+
 ## 0.2.0
 
 ### Added
