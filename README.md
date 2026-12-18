@@ -145,9 +145,11 @@ npm run typecheck  # types, including the tests
 npm run build      # compile to build/
 ```
 
-Releases are published to npm by GitHub Actions when a GitHub release is created, with
-[provenance](https://docs.npmjs.com/generating-provenance-statements) that links each npm version to the commit it
-was built from. See [CHANGELOG.md](CHANGELOG.md).
+Releases: creating a GitHub release makes GitHub Actions stage that version on npm, with
+[provenance](https://docs.npmjs.com/generating-provenance-statements) that links it to the commit it was built from.
+It goes public only after the maintainer approves it on npmjs.com with 2FA
+([staged publishing](https://docs.npmjs.com/cli/commands/npm-stage)). No npm token is stored anywhere.
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
