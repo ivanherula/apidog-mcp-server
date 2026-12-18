@@ -1,7 +1,28 @@
 {
   "name": "@ivanherula/apidog-mcp-server",
-  "version": "0.1.2",
-  "description": "MCP server for Apidog API specs and test management",
+  "version": "0.2.0",
+  "description": "MCP server for Apidog: API specs, test cases, scenarios, suites, test data, and OpenAPI and Postman import and export",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "apidog",
+    "claude",
+    "claude-code",
+    "api-testing",
+    "openapi",
+    "postman"
+  ],
+  "homepage": "https://github.com/ivanherula/apidog-mcp-server#readme",
+  "bugs": {
+    "url": "https://github.com/ivanherula/apidog-mcp-server/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ivanherula/apidog-mcp-server.git"
+  },
+  "license": "MIT",
+  "author": "Ivan Herula <contact@ivanherula.com> (https://ivanherula.com)",
   "type": "module",
   "main": "./build/index.js",
   "bin": {
@@ -19,7 +40,10 @@
     "prepublishOnly": "npm run build"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
