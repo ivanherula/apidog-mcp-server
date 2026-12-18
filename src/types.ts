@@ -1,9 +1,3 @@
-// Apidog API response wrapper
-export interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-}
-
 // Configuration
 export interface Config {
   accessToken: string;
@@ -11,6 +5,8 @@ export interface Config {
   branchId?: string;
   baseUrl: string;
   apiVersion: string;
+  /** How long to wait for Apidog before giving up, in milliseconds. */
+  timeoutMs: number;
 }
 
 // Environments

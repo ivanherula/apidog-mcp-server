@@ -1,4 +1,6 @@
-import type { ApiResponse, Config } from './types.js';
+import type { Config } from './types.js';
+
+const MAX_ERROR_LENGTH = 2_000;
 
 export class ApidogApiError extends Error {
   constructor(
@@ -10,145 +12,155 @@ export class ApidogApiError extends Error {
   }
 }
 
-export class ApidogClient {
-  private readonly accessToken: string;
-  private readonly baseUrl: string;
-  private readonly projectId: string;
-  private readonly branchId?: string;
-  private readonly apiVersion: string;
+export interface ClientDeps {
+  /** Replaces the global fetch, e.g. with a fake Apidog in tests. */
+  fetch?: typeof fetch;
+}
 
-  constructor(config: Config) {
-    this.accessToken = config.accessToken;
-    this.baseUrl = config.baseUrl;
-    this.projectId = config.projectId;
-    this.branchId = config.branchId;
-    this.apiVersion = config.apiVersion;
+interface RequestOptions {
+  body?: unknown;
+  form?: Record<string, string>;
+  params?: Record<string, string>;
+  /** Apidog's documented public API: it needs the X-Apidog-Api-Version header and answers in its own shapes. */
+  publicApi?: boolean;
+}
+
+export class ApidogClient {
+  private readonly config: Config;
+  private readonly fetch: typeof fetch;
+
+  constructor(config: Config, deps: ClientDeps = {}) {
+    this.config = config;
+    this.fetch = deps.fetch ?? globalThis.fetch;
   }
 
   get project(): string {
-    return this.projectId;
+    return this.config.projectId;
   }
 
-  private headers(): Record<string, string> {
+  /** The branch from APIDOG_BRANCH_ID, as a number, for public API bodies that take a branch ID. */
+  get branch(): number | undefined {
+    const id = Number(this.config.branchId);
+    return this.config.branchId && Number.isFinite(id) ? id : undefined;
+  }
+
+  get<T>(path: string, params?: Record<string, string>): Promise<T> {
+    return this.request<T>('GET', path, { params });
+  }
+
+  post<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>('POST', path, { body });
+  }
+
+  put<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', path, { body });
+  }
+
+  delete<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>('DELETE', path, { body });
+  }
+
+  postForm<T>(path: string, form: Record<string, string>): Promise<T> {
+    return this.request<T>('POST', path, { form });
+  }
+
+  publicRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
+    return this.request<T>(method, path, { body, publicApi: true });
+  }
+
+  private headers(options: RequestOptions): Record<string, string> {
     return {
-      Authorization: `Bearer ${this.accessToken}`,
-      'x-project-id': this.projectId,
-      ...(this.branchId ? { 'x-branch-id': this.branchId } : {}),
+      Authorization: `Bearer ${this.config.accessToken}`,
+      'x-project-id': this.config.projectId,
+      ...(this.config.branchId ? { 'x-branch-id': this.config.branchId } : {}),
       'x-client-mode': 'web',
       'x-client-version': '2.8.9',
       'x-device-id': '@ivanherula/apidog-mcp-server',
-      'Content-Type': 'application/json',
+      'Content-Type': options.form ? 'application/x-www-form-urlencoded' : 'application/json',
       Accept: 'application/json',
+      ...(options.publicApi ? { 'X-Apidog-Api-Version': this.config.apiVersion } : {}),
     };
   }
 
-  private buildUrl(path: string, params?: Record<string, string>): string {
-    const url = new URL(`${this.baseUrl}${path}`);
+  private url(path: string, params?: Record<string, string>): string {
+    const url = new URL(`${this.config.baseUrl}${path}`);
     url.searchParams.set('locale', 'en-US');
-    if (params) {
-      for (const [key, value] of Object.entries(params)) {
-        url.searchParams.set(key, value);
-      }
+    for (const [key, value] of Object.entries(params ?? {})) {
+      url.searchParams.set(key, value);
     }
     return url.toString();
   }
 
-  private async request<T>(
-    method: string,
-    path: string,
-    body?: unknown,
-    params?: Record<string, string>
-  ): Promise<T> {
-    const url = this.buildUrl(path, params);
-    const response = await fetch(url, {
-      method,
-      headers: this.headers(),
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+  private async request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
+    let body: string | undefined;
+    if (options.form) body = new URLSearchParams(options.form).toString();
+    else if (options.body !== undefined) body = JSON.stringify(options.body);
 
-    if (!response.ok) {
-      const text = await response.text();
-      throw new ApidogApiError(response.status, `HTTP ${response.status}: ${text}`);
+    let response: Response;
+    try {
+      response = await this.fetch(this.url(path, options.params), {
+        method,
+        headers: this.headers(options),
+        body,
+        signal: AbortSignal.timeout(this.config.timeoutMs),
+      });
+    } catch (err) {
+      if (err instanceof Error && err.name === 'TimeoutError') {
+        throw new Error(`Apidog did not answer within ${this.config.timeoutMs / 1000}s: ${method} ${path}`);
+      }
+      throw err;
     }
 
     if (response.status === 204) {
       return undefined as T;
     }
 
-    const json = (await response.json()) as ApiResponse<T>;
-
-    if (!json.success) {
-      throw new ApidogApiError(response.status, JSON.stringify(json));
-    }
-
-    return (json.data !== undefined ? json.data : json) as unknown as T;
-  }
-
-  get<T>(path: string, params?: Record<string, string>): Promise<T> {
-    return this.request<T>('GET', path, undefined, params);
-  }
-
-  post<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>('POST', path, body);
-  }
-
-  put<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>('PUT', path, body);
-  }
-
-  delete<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>('DELETE', path, body);
-  }
-
-  async requestWithApiVersion<T>(
-    method: string,
-    path: string,
-    body?: unknown,
-    params?: Record<string, string>
-  ): Promise<T> {
-    const url = this.buildUrl(path, params);
-    const hdrs = this.headers();
-    hdrs['X-Apidog-Api-Version'] = this.apiVersion;
-    const response = await fetch(url, {
-      method,
-      headers: hdrs,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    const text = await response.text();
+    const parsed = parseJson(text);
 
     if (!response.ok) {
-      const text = await response.text();
-      throw new ApidogApiError(response.status, `HTTP ${response.status}: ${text}`);
+      throw new ApidogApiError(response.status, `HTTP ${response.status}: ${describeError(parsed, text)}`);
     }
 
-    if (response.status === 204) {
-      return undefined as T;
+    if (parsed === undefined) {
+      // Only the public export answers with something other than JSON (a YAML document).
+      if (options.publicApi) return text as T;
+      throw new ApidogApiError(response.status, `Apidog sent a response that is not JSON: ${shorten(text)}`);
     }
 
-    const json = (await response.json()) as ApiResponse<T>;
-
-    if (!json.success) {
-      throw new ApidogApiError(response.status, JSON.stringify(json));
+    if (isRecord(parsed) && parsed['success'] === false) {
+      throw new ApidogApiError(response.status, describeError(parsed, text));
     }
 
-    return (json.data !== undefined ? json.data : json) as unknown as T;
+    // The web API wraps results as {success, data}, the public import as {data}; the public export is the bare document.
+    if (isRecord(parsed) && 'data' in parsed) {
+      return parsed['data'] as T;
+    }
+    return parsed as T;
   }
+}
 
-  async postForm<T>(path: string, formData: Record<string, string>): Promise<T> {
-    const hdrs = this.headers();
-    hdrs['Content-Type'] = 'application/x-www-form-urlencoded';
-    const body = new URLSearchParams(formData).toString();
-    const url = this.buildUrl(path);
-    const response = await fetch(url, { method: 'POST', headers: hdrs, body });
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new ApidogApiError(response.status, `HTTP ${response.status}: ${text}`);
-    }
-
-    const json = (await response.json()) as ApiResponse<T>;
-    if (!json.success) {
-      throw new ApidogApiError(response.status, JSON.stringify(json));
-    }
-    return (json.data !== undefined ? json.data : json) as unknown as T;
+function parseJson(text: string): unknown {
+  if (text.trim() === '') return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function describeError(parsed: unknown, text: string): string {
+  if (isRecord(parsed) && typeof parsed['errorMessage'] === 'string') {
+    const code = parsed['errorCode'] ? ` (${String(parsed['errorCode'])})` : '';
+    return `${parsed['errorMessage']}${code}`;
+  }
+  return shorten(text);
+}
+
+function shorten(text: string): string {
+  return text.length > MAX_ERROR_LENGTH ? `${text.slice(0, MAX_ERROR_LENGTH)}… (${text.length} characters)` : text;
 }

@@ -5,7 +5,7 @@ export function importOpenApi(
   client: ApidogClient,
   body: ImportOpenApiBody
 ): Promise<ImportResult> {
-  return client.requestWithApiVersion<ImportResult>(
+  return client.publicRequest<ImportResult>(
     'POST',
     `/projects/${client.project}/import-openapi`,
     body
@@ -16,7 +16,7 @@ export function exportOpenApi(
   client: ApidogClient,
   body: ExportOpenApiBody
 ): Promise<unknown> {
-  return client.requestWithApiVersion<unknown>(
+  return client.publicRequest<unknown>(
     'POST',
     `/projects/${client.project}/export-openapi`,
     body
