@@ -25,10 +25,13 @@ export function registerSpecTools(server: McpServer, client: ApidogClient): void
   server.registerTool(
     'list_endpoints',
     {
-      description: 'List API endpoints tree with IDs, names, and folder structure. Use moduleId to filter by service module. Use search to filter by name.',
+      description:
+        'List the endpoint tree: folders, endpoints and their saved cases. An endpoint node has its ID in api.id; ' +
+        'a folder node has its ID in folder.id (use it as targetEndpointFolderId). Filter with moduleId, or with ' +
+        'search, which matches names and paths.',
       inputSchema: {
         moduleId: z.coerce.number().optional().describe('Filter by module ID to reduce response size'),
-        search: z.string().optional().describe('Filter endpoints by name (case-insensitive)'),
+        search: z.string().optional().describe('Filter by part of a name or path (case-insensitive)'),
       },
       annotations: READ_ONLY,
     },
@@ -150,7 +153,8 @@ function filterByName(items: TreeNode[], search: string): TreeNode[] {
         const filtered = filterByName(item.children, search);
         if (filtered.length > 0) return { ...item, children: filtered };
       }
-      if ((item.name ?? '').toLowerCase().includes(lower)) return item;
+      const path = typeof item.api === 'object' && item.api !== null ? String((item.api as { path?: unknown }).path ?? '') : '';
+      if ((item.name ?? '').toLowerCase().includes(lower) || path.toLowerCase().includes(lower)) return item;
       return null;
     })
     .filter((item): item is TreeNode => item !== null);

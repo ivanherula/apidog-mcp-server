@@ -7,6 +7,8 @@ All notable changes to `@ivanherula/apidog-mcp-server`. Versions follow [Semanti
 ### Added
 - `get_endpoint`: one endpoint with its responses, including the `responseId` that `create_test_case` needs.
 - `import_postman_collection`: import a Postman Collection (v2) through Apidog's public API.
+- `list_modules`, `list_branches`, `list_schemas`, `list_folders`, `create_folder` and `delete_folder`: the project's
+  modules, branches, schemas, and endpoint and schema folders.
 - `import_endpoint` takes a `folder` path such as `Users/Admin` (Apidog's `x-apidog-folder`).
 - Import tools take `targetBranchId`, `moduleId` and `updateFolderOfChangedEndpoint`; `import_openapi` also takes
   `prependBasePath`.
@@ -20,6 +22,7 @@ All notable changes to `@ivanherula/apidog-mcp-server`. Versions follow [Semanti
 ### Changed
 - Imports and exports use `APIDOG_BRANCH_ID` unless a call names another branch.
 - IDs are also accepted as strings (`"2001"`).
+- `list_endpoints` search matches paths as well as names, and reads are retried once after a network error.
 - Error messages show Apidog's own message and are shortened when very long. They name the Apidog host when it
   can't be reached, and warn when a change that timed out may still have been applied.
 - Requires Node.js 22 or newer (Node.js 18 and 20 no longer get security updates).

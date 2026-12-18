@@ -112,28 +112,7 @@ export class ApidogClient {
     if (options.form) body = new URLSearchParams(options.form).toString();
     else if (options.body !== undefined) body = JSON.stringify(options.body);
 
-    let response: Response;
-    try {
-      response = await this.fetch(this.url(path, options), {
-        method,
-        headers: this.headers(options),
-        body,
-        signal: AbortSignal.timeout(this.config.timeoutMs),
-      });
-    } catch (err) {
-      if (err instanceof Error && err.name === 'TimeoutError') {
-        const seconds = this.config.timeoutMs / 1000;
-        const warning =
-          method === 'GET'
-            ? ''
-            : ' The change may still have been applied: check in Apidog before you retry,' +
-              ' and raise APIDOG_TIMEOUT_MS for large imports.';
-        throw new Error(`Apidog did not answer within ${seconds}s: ${method} ${path}.${warning}`);
-      }
-      // fetch reports network failures as "fetch failed"; the cause says what actually went wrong.
-      const cause = err instanceof Error && err.cause instanceof Error ? err.cause.message : String(err);
-      throw new Error(`Could not reach Apidog at ${new URL(this.config.baseUrl).origin}: ${cause}`);
-    }
+    const response = await this.send(method, path, options, body);
 
     if (response.status === 204) {
       return undefined as T;
@@ -161,6 +140,35 @@ export class ApidogClient {
       return parsed['data'] as T;
     }
     return parsed as T;
+  }
+
+  /** Sends the request. A read that fails on the network is tried once more; a change never is. */
+  private async send(method: string, path: string, options: RequestOptions, body: string | undefined): Promise<Response> {
+    const attempts = method === 'GET' ? 2 : 1;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.fetch(this.url(path, options), {
+          method,
+          headers: this.headers(options),
+          body,
+          signal: AbortSignal.timeout(this.config.timeoutMs),
+        });
+      } catch (err) {
+        if (err instanceof Error && err.name === 'TimeoutError') {
+          const seconds = this.config.timeoutMs / 1000;
+          const warning =
+            method === 'GET'
+              ? ''
+              : ' The change may still have been applied: check in Apidog before you retry,' +
+                ' and raise APIDOG_TIMEOUT_MS for large imports.';
+          throw new Error(`Apidog did not answer within ${seconds}s: ${method} ${path}.${warning}`);
+        }
+        if (attempt < attempts) continue;
+        // fetch reports network failures as "fetch failed"; the cause says what actually went wrong.
+        const cause = err instanceof Error && err.cause instanceof Error ? err.cause.message : String(err);
+        throw new Error(`Could not reach Apidog at ${new URL(this.config.baseUrl).origin}: ${cause}`);
+      }
+    }
   }
 }
 

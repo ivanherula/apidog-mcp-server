@@ -49,18 +49,26 @@ Requires Node.js 22 or newer.
 | `APIDOG_API_VERSION` | No | `2024-03-28` | `X-Apidog-Api-Version` header for the public import and export API |
 | `APIDOG_TIMEOUT_MS` | No | `60000` | How long to wait for Apidog before a call fails, in milliseconds |
 
-## Tools (38)
+## Tools (44)
 
 Each tool tells your MCP client whether it only reads, adds something new, or can change or delete what is already
 in the project (update, delete and import tools), so the client can ask you before risky calls.
 
 ### Spec (6)
 - `list_environments` — List all environments (DEV, TEST, PROD, etc.) with their base URLs
-- `list_endpoints` — List the endpoint tree with IDs, names, folders and module IDs. Filter by `moduleId` or `search`.
+- `list_endpoints` — List the endpoint tree with IDs, names, folders and module IDs. Filter by `moduleId`, or `search` by name or path.
 - `get_endpoint` — Get one endpoint's full definition, including the response IDs that `create_test_case` needs
 - `get_endpoint_statistics` — Get endpoint test coverage statistics
 - `list_test_case_categories` — List all test case categories
 - `list_test_case_tags` — List all test case tags
+
+### Project structure (6)
+- `list_modules` — List the project's modules
+- `list_branches` — List the project's branches, to find an ID for `APIDOG_BRANCH_ID` or `targetBranchId`
+- `list_schemas` — List the data models (schemas), optionally with their JSON Schema
+- `list_folders` — List the folder tree of endpoints or of schemas
+- `create_folder` — Create an endpoint folder or a schema folder
+- `delete_folder` — Delete an endpoint or schema folder, with everything inside it
 
 ### Test cases (6)
 - `list_test_cases` — List test cases, filtered by endpoint ID, with pagination

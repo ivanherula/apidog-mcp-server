@@ -30,6 +30,15 @@ describe('spec tools', () => {
     expect(await call('list_endpoints', { search: 'HEALTH' })).toEqual([{ name: 'Health check', moduleId: 11 }]);
   });
 
+  it('list_endpoints search also matches the endpoint path', async () => {
+    const { apidog, call } = await connect();
+    apidog.on(() =>
+      json({ success: true, data: [{ name: 'Get user', type: 'apiDetail', api: { id: 2001, method: 'get', path: '/users/{id}' } }, { name: 'Health check' }] })
+    );
+    const found = (await call('list_endpoints', { search: '/users' })) as Array<{ name: string }>;
+    expect(found.map((n) => n.name)).toEqual(['Get user']);
+  });
+
   it('get_endpoint returns one endpoint with its responses', async () => {
     const { apidog, call } = await connect();
     const endpoint = { id: 2001, name: 'Get user', responses: [{ id: 5001, name: 'Success' }] };

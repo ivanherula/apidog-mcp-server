@@ -8,6 +8,7 @@ import { registerTestSuiteTools } from './tools/test-suites.js';
 import { registerTestDataTools } from './tools/test-data.js';
 import { registerRunnerTools } from './tools/runners.js';
 import { registerImportExportTools } from './tools/import-export.js';
+import { registerProjectTools } from './tools/project.js';
 import { VERSION } from './version.js';
 
 export function createServer(config: Config, deps: ClientDeps = {}): McpServer {
@@ -15,6 +16,7 @@ export function createServer(config: Config, deps: ClientDeps = {}): McpServer {
   const server = new McpServer({ name: 'apidog-mcp-server', version: VERSION });
 
   registerSpecTools(server, client);
+  registerProjectTools(server, client);
   registerTestCaseTools(server, client);
   registerTestScenarioTools(server, client);
   registerTestSuiteTools(server, client);

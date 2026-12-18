@@ -122,6 +122,27 @@ describe('ApidogClient responses', () => {
     expect(error.message).not.toContain('test-token');
   });
 
+  it('retries a read once after a network error', async () => {
+    const { apidog, client } = setup();
+    let attempts = 0;
+    apidog.on(() => {
+      attempts++;
+      if (attempts === 1) throw new TypeError('fetch failed', { cause: new Error('Connect Timeout Error') });
+      return json({ success: true, data: ['ok'] });
+    });
+    await expect(client.get('/x')).resolves.toEqual(['ok']);
+    expect(attempts).toBe(2);
+  });
+
+  it('never retries a change, because the first attempt may have reached Apidog', async () => {
+    const { apidog, client } = setup();
+    apidog.on(() => {
+      throw new TypeError('fetch failed', { cause: new Error('socket hang up') });
+    });
+    await expect(client.post('/x', {})).rejects.toThrow('socket hang up');
+    expect(apidog.calls).toHaveLength(1);
+  });
+
   it('says when Apidog cannot be reached, and why', async () => {
     const { apidog, client } = setup();
     apidog.on(() => {
