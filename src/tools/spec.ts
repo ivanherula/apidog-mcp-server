@@ -2,13 +2,16 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { ApidogClient } from '../client.js';
 import * as api from '../api/spec.js';
-import { toolResult, toolError } from '../server.js';
+import { toolResult, toolError, READ_ONLY } from '../results.js';
 
 export function registerSpecTools(server: McpServer, client: ApidogClient): void {
-  server.tool(
+  server.registerTool(
     'list_environments',
-    'List all environments (DEV, TEST, PROD, etc.) with their base URLs',
-    {},
+    {
+      description: 'List all environments (DEV, TEST, PROD, etc.) with their base URLs',
+      inputSchema: {},
+      annotations: READ_ONLY,
+    },
     async () => {
       try {
         const data = await api.listEnvironments(client);
@@ -19,12 +22,15 @@ export function registerSpecTools(server: McpServer, client: ApidogClient): void
     }
   );
 
-  server.tool(
+  server.registerTool(
     'list_endpoints',
-    'List API endpoints tree with IDs, names, and folder structure. Use moduleId to filter by service module. Use search to filter by name.',
     {
-      moduleId: z.coerce.number().optional().describe('Filter by module ID to reduce response size'),
-      search: z.string().optional().describe('Filter endpoints by name (case-insensitive)'),
+      description: 'List API endpoints tree with IDs, names, and folder structure. Use moduleId to filter by service module. Use search to filter by name.',
+      inputSchema: {
+        moduleId: z.coerce.number().optional().describe('Filter by module ID to reduce response size'),
+        search: z.string().optional().describe('Filter endpoints by name (case-insensitive)'),
+      },
+      annotations: READ_ONLY,
     },
     async ({ moduleId, search }) => {
       try {
@@ -44,10 +50,13 @@ export function registerSpecTools(server: McpServer, client: ApidogClient): void
     }
   );
 
-  server.tool(
+  server.registerTool(
     'get_endpoint_statistics',
-    'Get endpoint test coverage statistics',
-    {},
+    {
+      description: 'Get endpoint test coverage statistics',
+      inputSchema: {},
+      annotations: READ_ONLY,
+    },
     async () => {
       try {
         const data = await api.getEndpointStatistics(client);
@@ -58,10 +67,13 @@ export function registerSpecTools(server: McpServer, client: ApidogClient): void
     }
   );
 
-  server.tool(
+  server.registerTool(
     'list_test_case_categories',
-    'List all test case categories (folder tree)',
-    {},
+    {
+      description: 'List all test case categories (folder tree)',
+      inputSchema: {},
+      annotations: READ_ONLY,
+    },
     async () => {
       try {
         const data = await api.listTestCaseCategories(client);
@@ -72,10 +84,13 @@ export function registerSpecTools(server: McpServer, client: ApidogClient): void
     }
   );
 
-  server.tool(
+  server.registerTool(
     'list_test_case_tags',
-    'List all test case tags',
-    {},
+    {
+      description: 'List all test case tags',
+      inputSchema: {},
+      annotations: READ_ONLY,
+    },
     async () => {
       try {
         const data = await api.listTestCaseTags(client);
