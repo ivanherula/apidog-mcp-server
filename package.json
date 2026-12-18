@@ -1,6 +1,7 @@
 {
   "name": "@ivanherula/apidog-mcp-server",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "mcpName": "io.github.ivanherula/apidog-mcp-server",
   "description": "MCP server for Apidog: API specs, test cases, scenarios, suites, test data, and OpenAPI and Postman import and export",
   "keywords": [
     "mcp",

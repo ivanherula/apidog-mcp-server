@@ -8,6 +8,9 @@ An [MCP](https://modelcontextprotocol.io) server that lets Claude Code, or any M
 [Apidog](https://apidog.com) project: read API specs, design test cases, scenarios, suites and test data, and import
 or export OpenAPI and Postman.
 
+This is a community project: it is not made by or affiliated with Apidog. It is listed in the
+[official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.ivanherula/apidog-mcp-server`.
+
 ## Quick start
 
 1. In Apidog, create an access token: avatar → **Account Settings → API Access Token**. Copy your project ID from
@@ -149,6 +152,7 @@ Releases: creating a GitHub release makes GitHub Actions stage that version on n
 [provenance](https://docs.npmjs.com/generating-provenance-statements) that links it to the commit it was built from.
 It goes public only after the maintainer approves it on npmjs.com with 2FA
 ([staged publishing](https://docs.npmjs.com/cli/commands/npm-stage)). No npm token is stored anywhere.
+Once the version is public, another workflow lists it in the MCP Registry (`server.json`), signing in with GitHub.
 See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
