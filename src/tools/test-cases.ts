@@ -2,44 +2,52 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { ApidogClient } from '../client.js';
 import * as api from '../api/test-cases.js';
-import { toolResult, toolError } from '../server.js';
+import { toolResult, toolError, READ_ONLY, ADDITIVE, DESTRUCTIVE } from '../results.js';
 
-const testCaseStepSchema = z.object({
-  content: z.string().describe('Step description'),
-  expectedResult: z.string().optional().describe('Expected result for this step'),
-});
+// An Apidog test case is a saved request for one endpoint and one of its responses. It has no priority, status,
+// precondition, steps, expected result or description: Apidog drops those, so the tools don't offer them.
+const newTestCase = {
+  apiDetailId: z.coerce.number().describe('Endpoint ID (from list_endpoints)'),
+  responseId: z.coerce.string().describe('ID of the endpoint response this case expects (from get_endpoint). Sent as a string.'),
+  categoryId: z.coerce.number().describe('Category ID, from list_test_case_categories (Apidog requires one)'),
+  name: z.string().describe('Test case name'),
+  path: z.string().describe('Endpoint path (e.g. /users/{id})'),
+  type: z.string().optional().describe('Test case type'),
+  tagIds: z.array(z.coerce.number()).optional().describe('Tag IDs, from list_test_case_tags'),
+};
 
 export function registerTestCaseTools(server: McpServer, client: ApidogClient): void {
-  server.tool(
+  server.registerTool(
     'list_test_cases',
-    'List test cases (id, name, type, apiDetailId, categoryId, tagIds). Supports filtering by endpoint and pagination. Use get_test_case for full details.',
     {
-      endpointId: z.coerce.number().optional().describe('Filter by API endpoint ID (apiDetailId)'),
-      page: z.coerce.number().int().min(1).default(1).describe('Page number (1-based)'),
-      pageSize: z.coerce.number().int().min(1).max(200).default(100).describe('Results per page (max 200)'),
+      description:
+        'List test cases (id, name, type, apiDetailId, categoryId, tagIds). Supports filtering by endpoint and ' +
+        'pagination. Use get_test_case for full details.',
+      inputSchema: {
+        endpointId: z.coerce.number().optional().describe('Filter by API endpoint ID (apiDetailId)'),
+        page: z.coerce.number().int().min(1).default(1).describe('Page number (1-based)'),
+        pageSize: z.coerce.number().int().min(1).max(200).default(100).describe('Results per page (max 200)'),
+      },
+      annotations: READ_ONLY,
     },
     async ({ endpointId, page, pageSize }) => {
       try {
-        const currentPage = page ?? 1;
-        const currentPageSize = pageSize ?? 100;
-        let data = await api.listTestCases(client, {
+        let data = (await api.listTestCases(client, {
           fields: 'id,name,type,apiDetailId,categoryId,tagIds',
-        }) as Array<Record<string, unknown>>;
+        })) as Array<Record<string, unknown>>;
 
         if (endpointId !== undefined) {
           data = data.filter((tc) => tc['apiDetailId'] === endpointId);
         }
 
         const total = data.length;
-        const start = (currentPage - 1) * currentPageSize;
-        const items = data.slice(start, start + currentPageSize);
-
+        const start = (page - 1) * pageSize;
         return toolResult({
           total,
-          page: currentPage,
-          pageSize: currentPageSize,
-          pages: Math.ceil(total / currentPageSize),
-          items,
+          page,
+          pageSize,
+          pages: Math.ceil(total / pageSize),
+          items: data.slice(start, start + pageSize),
         });
       } catch (err) {
         return toolError(err);
@@ -47,122 +55,110 @@ export function registerTestCaseTools(server: McpServer, client: ApidogClient): 
     }
   );
 
-  server.tool(
+  server.registerTool(
     'get_test_case',
-    'Get full details of a single test case by ID',
     {
-      testCaseId: z.number().describe('Test case ID'),
+      description: 'Get full details of a single test case by ID: its request parameters, body, processors and tags',
+      inputSchema: {
+        testCaseId: z.coerce.number().describe('Test case ID'),
+      },
+      annotations: READ_ONLY,
     },
-    async (args) => {
+    async ({ testCaseId }) => {
       try {
-        const data = await api.getTestCase(client, args.testCaseId);
-        return toolResult(data);
+        return toolResult(await api.getTestCase(client, testCaseId));
       } catch (err) {
         return toolError(err);
       }
     }
   );
 
-  server.tool(
+  server.registerTool(
     'create_test_case',
-    'Create a new test case. Requires apiDetailId (from list_endpoints) and responseId.',
     {
-      apiDetailId: z.coerce.number().describe('The API endpoint ID'),
-      responseId: z.coerce.string().describe('The response definition ID (must be a string — Apidog internal API requires string type)'),
-      name: z.string().describe('Test case name'),
-      path: z.string().describe('API path (e.g. /v2/users/{userId})'),
-      categoryId: z.number().optional().describe('Category ID'),
-      priority: z.string().optional().describe('Priority (e.g. P0, P1, P2, P3)'),
-      status: z.string().optional().describe('Status'),
-      type: z.string().optional().describe('Test case type'),
-      tagIds: z.array(z.number()).optional().describe('Tag IDs to assign'),
-      precondition: z.string().optional().describe('Precondition text'),
-      steps: z.array(testCaseStepSchema).optional().describe('Test steps'),
-      expectedResult: z.string().optional().describe('Overall expected result'),
-      description: z.string().optional().describe('Description'),
+      description:
+        'Create a test case for an endpoint. Needs apiDetailId (from list_endpoints), responseId (from get_endpoint) ' +
+        'and categoryId (from list_test_case_categories).',
+      inputSchema: newTestCase,
+      annotations: ADDITIVE,
     },
     async (args) => {
       try {
-        const data = await api.createTestCase(client, args);
-        return toolResult(data);
+        return toolResult(await api.createTestCase(client, args));
       } catch (err) {
         return toolError(err);
       }
     }
   );
 
-  server.tool(
+  server.registerTool(
     'bulk_create_test_cases',
-    'Bulk create multiple test cases at once',
     {
-      testCases: z.array(z.object({
-        apiDetailId: z.coerce.number().describe('The API endpoint ID'),
-        responseId: z.coerce.string().describe('The response definition ID (must be a string)'),
-        name: z.string().describe('Test case name'),
-        path: z.string().describe('API path'),
-        categoryId: z.number().optional().describe('Category ID'),
-        priority: z.string().optional().describe('Priority'),
-        status: z.string().optional().describe('Status'),
-        type: z.string().optional().describe('Test case type'),
-        tagIds: z.array(z.number()).optional().describe('Tag IDs'),
-        precondition: z.string().optional().describe('Precondition text'),
-        steps: z.array(testCaseStepSchema).optional().describe('Test steps'),
-        expectedResult: z.string().optional().describe('Overall expected result'),
-        description: z.string().optional().describe('Description'),
-      })).describe('Array of test cases to create'),
+      description:
+        'Create several test cases in one call. Each is created on its own; the answer lists the ones created and ' +
+        'the ones that failed.',
+      inputSchema: {
+        testCases: z.array(z.object(newTestCase)).min(1).describe('Test cases to create'),
+      },
+      annotations: ADDITIVE,
     },
-    async (args) => {
-      try {
-        const data = await api.bulkCreateTestCases(client, args.testCases);
-        return toolResult(data);
-      } catch (err) {
-        return toolError(err);
+    async ({ testCases }) => {
+      // Apidog's /test-cases/bulk call rejects every request body tried, so this calls the single create per case.
+      const created: Array<{ name: string; id: unknown }> = [];
+      const failed: Array<{ name: string; error: string }> = [];
+      for (const testCase of testCases) {
+        try {
+          const result = (await api.createTestCase(client, testCase)) as { id?: unknown } | undefined;
+          created.push({ name: testCase.name, id: result?.id });
+        } catch (err) {
+          failed.push({ name: testCase.name, error: err instanceof Error ? err.message : String(err) });
+        }
       }
+      const report = toolResult({ created, failed });
+      return failed.length > 0 ? { ...report, isError: true as const } : report;
     }
   );
 
-  server.tool(
+  server.registerTool(
     'update_test_case',
-    'Update an existing test case (merge update — fetches current state first, only provided fields are changed)',
     {
-      testCaseId: z.number().describe('Test case ID to update'),
-      name: z.string().optional().describe('New name'),
-      categoryId: z.number().optional().describe('New category ID'),
-      priority: z.string().optional().describe('New priority'),
-      status: z.string().optional().describe('New status'),
-      type: z.string().optional().describe('New type'),
-      tagIds: z.array(z.number()).optional().describe('New tag IDs'),
-      precondition: z.string().optional().describe('New precondition'),
-      steps: z.array(testCaseStepSchema).optional().describe('New steps'),
-      expectedResult: z.string().optional().describe('New expected result'),
-      description: z.string().optional().describe('New description'),
+      description: 'Update a test case: fetches it, changes only the fields you give, and saves it',
+      inputSchema: {
+        testCaseId: z.coerce.number().describe('Test case ID to update'),
+        name: z.string().optional().describe('New name'),
+        categoryId: z.coerce.number().optional().describe('New category ID'),
+        type: z.string().optional().describe('New type'),
+        tagIds: z.array(z.coerce.number()).optional().describe('New tag IDs'),
+      },
+      annotations: DESTRUCTIVE,
     },
-    async (args) => {
+    async ({ testCaseId, ...fields }) => {
       try {
-        const { testCaseId, ...fields } = args;
         const current = (await api.getTestCase(client, testCaseId)) as Record<string, unknown>;
         const body: Record<string, unknown> = { ...current };
         for (const [k, v] of Object.entries(fields)) {
           if (v !== undefined) body[k] = v;
         }
-        const data = await api.updateTestCase(client, testCaseId, body);
-        return toolResult(data);
+        return toolResult(await api.updateTestCase(client, testCaseId, body));
       } catch (err) {
         return toolError(err);
       }
     }
   );
 
-  server.tool(
+  server.registerTool(
     'delete_test_case',
-    'Delete a test case by ID',
     {
-      testCaseId: z.number().describe('Test case ID to delete'),
+      description: 'Delete a test case by ID',
+      inputSchema: {
+        testCaseId: z.coerce.number().describe('Test case ID to delete'),
+      },
+      annotations: DESTRUCTIVE,
     },
-    async (args) => {
+    async ({ testCaseId }) => {
       try {
-        await api.deleteTestCase(client, args.testCaseId);
-        return toolResult({ success: true, message: `Test case ${args.testCaseId} deleted` });
+        await api.deleteTestCase(client, testCaseId);
+        return toolResult({ success: true, message: `Test case ${testCaseId} deleted` });
       } catch (err) {
         return toolError(err);
       }

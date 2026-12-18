@@ -2,13 +2,16 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { ApidogClient } from '../client.js';
 import * as api from '../api/test-scenarios.js';
-import { toolResult, toolError } from '../server.js';
+import { toolResult, toolError, READ_ONLY, ADDITIVE, DESTRUCTIVE } from '../results.js';
 
 export function registerTestScenarioTools(server: McpServer, client: ApidogClient): void {
-  server.tool(
+  server.registerTool(
     'list_test_scenarios',
-    'List all test scenarios (compact summary: id, name, folderId, priority, tags, description, ordering, status)',
-    {},
+    {
+      description: 'List all test scenarios (compact summary: id, name, folderId, priority, tags, description, ordering, status)',
+      inputSchema: {},
+      annotations: READ_ONLY,
+    },
     async () => {
       try {
         const data = await api.listTestScenarios(client);
@@ -19,11 +22,14 @@ export function registerTestScenarioTools(server: McpServer, client: ApidogClien
     }
   );
 
-  server.tool(
+  server.registerTool(
     'get_test_scenario_steps',
-    'Get the steps (API calls) of a test scenario',
     {
-      scenarioId: z.number().describe('Test scenario ID'),
+      description: 'Get the steps (API calls) of a test scenario',
+      inputSchema: {
+        scenarioId: z.coerce.number().describe('Test scenario ID'),
+      },
+      annotations: READ_ONLY,
     },
     async (args) => {
       try {
@@ -35,16 +41,19 @@ export function registerTestScenarioTools(server: McpServer, client: ApidogClien
     }
   );
 
-  server.tool(
+  server.registerTool(
     'create_test_scenario',
-    'Create a new test scenario (multi-step test flow)',
     {
-      name: z.string().describe('Scenario name'),
-      folderId: z.coerce.number().describe('Folder ID to place the scenario in'),
-      description: z.string().default('').describe('Description'),
-      priority: z.coerce.number().default(2).describe('Priority (1=high, 2=medium, 3=low)'),
-      tags: z.array(z.string()).default([]).describe('Tag names'),
-      ordering: z.coerce.number().default(0).describe('Sort order within folder'),
+      description: 'Create a new test scenario (multi-step test flow)',
+      inputSchema: {
+        name: z.string().describe('Scenario name'),
+        folderId: z.coerce.number().describe('Folder ID to place the scenario in'),
+        description: z.string().default('').describe('Description'),
+        priority: z.coerce.number().default(2).describe('Priority (1=high, 2=medium, 3=low)'),
+        tags: z.array(z.string()).default([]).describe('Tag names'),
+        ordering: z.coerce.number().default(0).describe('Sort order within folder'),
+      },
+      annotations: ADDITIVE,
     },
     async ({ name, folderId, description, priority, tags, ordering }) => {
       try {
@@ -76,12 +85,15 @@ export function registerTestScenarioTools(server: McpServer, client: ApidogClien
     }
   );
 
-  server.tool(
+  server.registerTool(
     'update_test_scenario_steps',
-    'Set or update the steps in a test scenario (replaces all steps)',
     {
-      scenarioId: z.number().describe('Test scenario ID'),
-      steps: z.array(z.record(z.unknown())).describe('Complete array of steps to set on the scenario'),
+      description: 'Set or update the steps in a test scenario (replaces all steps)',
+      inputSchema: {
+        scenarioId: z.coerce.number().describe('Test scenario ID'),
+        steps: z.array(z.record(z.unknown())).describe('Complete array of steps to set on the scenario'),
+      },
+      annotations: DESTRUCTIVE,
     },
     async (args) => {
       try {
@@ -94,11 +106,14 @@ export function registerTestScenarioTools(server: McpServer, client: ApidogClien
     }
   );
 
-  server.tool(
+  server.registerTool(
     'delete_test_scenario',
-    'Delete a test scenario by ID',
     {
-      scenarioId: z.number().describe('Test scenario ID to delete'),
+      description: 'Delete a test scenario by ID',
+      inputSchema: {
+        scenarioId: z.coerce.number().describe('Test scenario ID to delete'),
+      },
+      annotations: DESTRUCTIVE,
     },
     async (args) => {
       try {
@@ -110,13 +125,16 @@ export function registerTestScenarioTools(server: McpServer, client: ApidogClien
     }
   );
 
-  server.tool(
+  server.registerTool(
     'create_scenario_folder',
-    'Create a folder for organizing test scenarios',
     {
-      name: z.string().describe('Folder name'),
-      parentId: z.coerce.number().default(0).describe('Parent folder ID (0 for root)'),
-      ordering: z.coerce.number().default(0).describe('Sort order'),
+      description: 'Create a folder for organizing test scenarios',
+      inputSchema: {
+        name: z.string().describe('Folder name'),
+        parentId: z.coerce.number().default(0).describe('Parent folder ID (0 for root)'),
+        ordering: z.coerce.number().default(0).describe('Sort order'),
+      },
+      annotations: ADDITIVE,
     },
     async (args) => {
       try {
@@ -128,11 +146,14 @@ export function registerTestScenarioTools(server: McpServer, client: ApidogClien
     }
   );
 
-  server.tool(
+  server.registerTool(
     'delete_scenario_folder',
-    'Delete a test scenario folder',
     {
-      folderId: z.number().describe('Folder ID to delete'),
+      description: 'Delete a test scenario folder',
+      inputSchema: {
+        folderId: z.coerce.number().describe('Folder ID to delete'),
+      },
+      annotations: DESTRUCTIVE,
     },
     async (args) => {
       try {

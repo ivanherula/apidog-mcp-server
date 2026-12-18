@@ -2,14 +2,17 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { ApidogClient } from '../client.js';
 import * as api from '../api/test-data.js';
-import { toolResult, toolError } from '../server.js';
+import { toolResult, toolError, READ_ONLY, ADDITIVE, DESTRUCTIVE } from '../results.js';
 
 export function registerTestDataTools(server: McpServer, client: ApidogClient): void {
-  server.tool(
+  server.registerTool(
     'list_test_data',
-    'List test data records for a test case. Returns metadata but not the actual data rows — use get_test_data for that.',
     {
-      entityId: z.coerce.number().describe('The test case ID to list test data for'),
+      description: 'List test data records for a test case. Returns metadata but not the actual data rows — use get_test_data for that.',
+      inputSchema: {
+        entityId: z.coerce.number().describe('The test case ID to list test data for'),
+      },
+      annotations: READ_ONLY,
     },
     async ({ entityId }) => {
       try {
@@ -23,11 +26,14 @@ export function registerTestDataTools(server: McpServer, client: ApidogClient): 
     }
   );
 
-  server.tool(
+  server.registerTool(
     'get_test_data',
-    'Get a specific test data record including the CSV data rows and column definitions',
     {
-      testDataId: z.number().describe('Test data record ID'),
+      description: 'Get a specific test data record including the CSV data rows and column definitions',
+      inputSchema: {
+        testDataId: z.coerce.number().describe('Test data record ID'),
+      },
+      annotations: READ_ONLY,
     },
     async (args) => {
       try {
@@ -39,14 +45,17 @@ export function registerTestDataTools(server: McpServer, client: ApidogClient): 
     }
   );
 
-  server.tool(
+  server.registerTool(
     'create_test_data',
-    'Create a test data record for a test case. The data field is CSV-formatted: first line is the column header, subsequent lines are values.',
     {
-      relatedId: z.coerce.number().describe('The test case ID to attach this test data to'),
-      environmentId: z.coerce.number().default(0).describe('Environment ID (0 = all environments)'),
-      data: z.string().describe('CSV-formatted data. First line is header, subsequent lines are values.'),
-      columns: z.record(z.unknown()).describe('Column definitions matching the header names in the data field'),
+      description: 'Create a test data record for a test case. The data field is CSV-formatted: first line is the column header, subsequent lines are values.',
+      inputSchema: {
+        relatedId: z.coerce.number().describe('The test case ID to attach this test data to'),
+        environmentId: z.coerce.number().default(0).describe('Environment ID (0 = all environments)'),
+        data: z.string().describe('CSV-formatted data. First line is header, subsequent lines are values.'),
+        columns: z.record(z.unknown()).describe('Column definitions matching the header names in the data field'),
+      },
+      annotations: ADDITIVE,
     },
     async ({ relatedId, environmentId, data, columns }) => {
       try {
@@ -66,13 +75,16 @@ export function registerTestDataTools(server: McpServer, client: ApidogClient): 
     }
   );
 
-  server.tool(
+  server.registerTool(
     'update_test_data',
-    'Update an existing test data record (merge update — fetches current state first)',
     {
-      testDataId: z.number().describe('Test data record ID to update'),
-      data: z.string().optional().describe('Updated CSV data (header + rows)'),
-      columns: z.record(z.unknown()).optional().describe('Updated column definitions'),
+      description: 'Update an existing test data record (merge update — fetches current state first)',
+      inputSchema: {
+        testDataId: z.coerce.number().describe('Test data record ID to update'),
+        data: z.string().optional().describe('Updated CSV data (header + rows)'),
+        columns: z.record(z.unknown()).optional().describe('Updated column definitions'),
+      },
+      annotations: DESTRUCTIVE,
     },
     async ({ testDataId, ...fields }) => {
       try {
@@ -96,11 +108,14 @@ export function registerTestDataTools(server: McpServer, client: ApidogClient): 
     }
   );
 
-  server.tool(
+  server.registerTool(
     'delete_test_data',
-    'Delete a test data record by ID',
     {
-      testDataId: z.number().describe('Test data record ID to delete'),
+      description: 'Delete a test data record by ID',
+      inputSchema: {
+        testDataId: z.coerce.number().describe('Test data record ID to delete'),
+      },
+      annotations: DESTRUCTIVE,
     },
     async (args) => {
       try {

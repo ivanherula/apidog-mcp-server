@@ -15,10 +15,6 @@ export function createTestCase(client: ApidogClient, body: unknown): Promise<unk
   return client.post<unknown>(`/projects/${client.project}/test-cases`, body);
 }
 
-export function bulkCreateTestCases(client: ApidogClient, bodies: unknown[]): Promise<unknown> {
-  return client.post<unknown>(`/projects/${client.project}/test-cases/bulk`, { data: bodies });
-}
-
 export function updateTestCase(client: ApidogClient, testCaseId: number, body: unknown): Promise<unknown> {
   return client.put<unknown>(`/projects/${client.project}/test-cases/${testCaseId}`, body);
 }

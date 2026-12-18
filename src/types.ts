@@ -1,9 +1,3 @@
-// Apidog API response wrapper
-export interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-}
-
 // Configuration
 export interface Config {
   accessToken: string;
@@ -11,6 +5,8 @@ export interface Config {
   branchId?: string;
   baseUrl: string;
   apiVersion: string;
+  /** How long to wait for Apidog before giving up, in milliseconds. */
+  timeoutMs: number;
 }
 
 // Environments
@@ -235,37 +231,37 @@ export interface UpdateTestDataBody {
   csv?: string;
 }
 
-// Import/Export
+// Import/Export (Apidog's documented public API)
 export type OverwriteBehavior = 'OVERWRITE_EXISTING' | 'AUTO_MERGE' | 'KEEP_EXISTING' | 'CREATE_NEW';
+
+interface ImportTarget {
+  targetEndpointFolderId?: number;
+  targetBranchId?: number;
+  moduleId?: number;
+  endpointOverwriteBehavior?: OverwriteBehavior;
+  updateFolderOfChangedEndpoint?: boolean;
+}
 
 export interface ImportOpenApiBody {
   input: string | { url: string; basicAuth?: { username: string; password: string } };
-  options?: {
-    targetEndpointFolderId?: number;
+  options?: ImportTarget & {
     targetSchemaFolderId?: number;
-    endpointOverwriteBehavior?: OverwriteBehavior;
     schemaOverwriteBehavior?: OverwriteBehavior;
-    updateFolderOfChangedEndpoint?: boolean;
     prependBasePath?: boolean;
     deleteUnmatchedResources?: boolean;
   };
 }
 
-export interface ImportResult {
-  counters: {
-    endpointCreated: number;
-    endpointUpdated: number;
-    endpointFailed: number;
-    endpointIgnored: number;
-    schemaCreated: number;
-    schemaUpdated: number;
-    schemaFailed: number;
-    schemaIgnored: number;
-    endpointFolderCreated?: number;
-    endpointFolderUpdated?: number;
-    schemaFolderCreated?: number;
-    schemaFolderUpdated?: number;
+export interface ImportPostmanCollectionBody {
+  /** The Postman Collection v2 JSON, as a string. */
+  input: string;
+  options?: ImportTarget & {
+    endpointCaseOverwriteBehavior?: 'OVERWRITE_EXISTING' | 'KEEP_EXISTING' | 'CREATE_NEW';
   };
+}
+
+export interface ImportResult {
+  counters: Record<string, number>;
   errors: Array<{ message: string; code: string }>;
 }
 
@@ -277,8 +273,15 @@ export interface ExportOpenApiBody {
     selectedTags?: string[];
     excludedByTags?: string[];
   };
+  options?: {
+    addFoldersToTags?: boolean;
+    includeApidogExtensionProperties?: boolean;
+  };
   oasVersion?: '3.0' | '3.1' | '2.0';
   exportFormat?: 'JSON' | 'YAML';
+  environmentIds?: number[];
+  branchId?: number;
+  moduleId?: number;
 }
 
 // Runners

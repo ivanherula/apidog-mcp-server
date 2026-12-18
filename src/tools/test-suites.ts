@@ -2,13 +2,16 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { ApidogClient } from '../client.js';
 import * as api from '../api/test-suites.js';
-import { toolResult, toolError } from '../server.js';
+import { toolResult, toolError, READ_ONLY, ADDITIVE, DESTRUCTIVE } from '../results.js';
 
 export function registerTestSuiteTools(server: McpServer, client: ApidogClient): void {
-  server.tool(
+  server.registerTool(
     'list_test_suites',
-    'List all test suites (compact summary: id, name, folderId, priority, tags, description, ordering, status)',
-    {},
+    {
+      description: 'List all test suites (compact summary: id, name, folderId, priority, tags, description, ordering, status)',
+      inputSchema: {},
+      annotations: READ_ONLY,
+    },
     async () => {
       try {
         const data = await api.listTestSuites(client);
@@ -19,11 +22,14 @@ export function registerTestSuiteTools(server: McpServer, client: ApidogClient):
     }
   );
 
-  server.tool(
+  server.registerTool(
     'get_test_suite',
-    'Get a test suite by ID with its items',
     {
-      suiteId: z.number().describe('Test suite ID'),
+      description: 'Get a test suite by ID with its items',
+      inputSchema: {
+        suiteId: z.coerce.number().describe('Test suite ID'),
+      },
+      annotations: READ_ONLY,
     },
     async (args) => {
       try {
@@ -35,18 +41,21 @@ export function registerTestSuiteTools(server: McpServer, client: ApidogClient):
     }
   );
 
-  server.tool(
+  server.registerTool(
     'create_test_suite',
-    'Create a new test suite for CI grouping',
     {
-      name: z.string().describe('Suite name'),
-      folderId: z.coerce.number().default(0).describe('Folder ID (0 for root)'),
-      description: z.string().default('').describe('Description'),
-      priority: z.coerce.number().default(2).describe('Priority (1=high, 2=medium, 3=low)'),
-      tags: z.array(z.string()).default([]).describe('Tag names'),
-      ordering: z.coerce.number().default(0).describe('Sort order'),
-      environmentId: z.coerce.number().optional().describe('Default environment ID'),
-      runnerId: z.coerce.number().default(0).describe('Default runner ID'),
+      description: 'Create a new test suite for CI grouping',
+      inputSchema: {
+        name: z.string().describe('Suite name'),
+        folderId: z.coerce.number().default(0).describe('Folder ID (0 for root)'),
+        description: z.string().default('').describe('Description'),
+        priority: z.coerce.number().default(2).describe('Priority (1=high, 2=medium, 3=low)'),
+        tags: z.array(z.string()).default([]).describe('Tag names'),
+        ordering: z.coerce.number().default(0).describe('Sort order'),
+        environmentId: z.coerce.number().optional().describe('Default environment ID'),
+        runnerId: z.coerce.number().default(0).describe('Default runner ID'),
+      },
+      annotations: ADDITIVE,
     },
     async ({ name, folderId, description, priority, tags, ordering, environmentId, runnerId }) => {
       try {
@@ -70,14 +79,17 @@ export function registerTestSuiteTools(server: McpServer, client: ApidogClient):
     }
   );
 
-  server.tool(
+  server.registerTool(
     'update_test_suite',
-    'Update a test suite (merge update — fetches current state first)',
     {
-      suiteId: z.number().describe('Test suite ID to update'),
-      name: z.string().optional().describe('New name'),
-      description: z.string().optional().describe('New description'),
-      items: z.array(z.record(z.unknown())).optional().describe('New suite items'),
+      description: 'Update a test suite (merge update — fetches current state first)',
+      inputSchema: {
+        suiteId: z.coerce.number().describe('Test suite ID to update'),
+        name: z.string().optional().describe('New name'),
+        description: z.string().optional().describe('New description'),
+        items: z.array(z.record(z.unknown())).optional().describe('New suite items'),
+      },
+      annotations: DESTRUCTIVE,
     },
     async (args) => {
       try {
@@ -95,11 +107,14 @@ export function registerTestSuiteTools(server: McpServer, client: ApidogClient):
     }
   );
 
-  server.tool(
+  server.registerTool(
     'delete_test_suite',
-    'Delete a test suite by ID',
     {
-      suiteId: z.number().describe('Test suite ID to delete'),
+      description: 'Delete a test suite by ID',
+      inputSchema: {
+        suiteId: z.coerce.number().describe('Test suite ID to delete'),
+      },
+      annotations: DESTRUCTIVE,
     },
     async (args) => {
       try {
@@ -111,13 +126,16 @@ export function registerTestSuiteTools(server: McpServer, client: ApidogClient):
     }
   );
 
-  server.tool(
+  server.registerTool(
     'create_suite_folder',
-    'Create a folder for organizing test suites',
     {
-      name: z.string().describe('Folder name'),
-      parentId: z.coerce.number().default(0).describe('Parent folder ID (0 for root)'),
-      ordering: z.coerce.number().default(0).describe('Sort order'),
+      description: 'Create a folder for organizing test suites',
+      inputSchema: {
+        name: z.string().describe('Folder name'),
+        parentId: z.coerce.number().default(0).describe('Parent folder ID (0 for root)'),
+        ordering: z.coerce.number().default(0).describe('Sort order'),
+      },
+      annotations: ADDITIVE,
     },
     async (args) => {
       try {
@@ -129,11 +147,14 @@ export function registerTestSuiteTools(server: McpServer, client: ApidogClient):
     }
   );
 
-  server.tool(
+  server.registerTool(
     'delete_suite_folder',
-    'Delete a test suite folder',
     {
-      folderId: z.number().describe('Folder ID to delete'),
+      description: 'Delete a test suite folder',
+      inputSchema: {
+        folderId: z.coerce.number().describe('Folder ID to delete'),
+      },
+      annotations: DESTRUCTIVE,
     },
     async (args) => {
       try {

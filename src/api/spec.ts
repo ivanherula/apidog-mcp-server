@@ -11,6 +11,10 @@ export function listApiEndpoints(
   return client.get<unknown[]>(`/projects/${client.project}/api-tree-list`);
 }
 
+export function getEndpoint(client: ApidogClient, endpointId: number): Promise<unknown> {
+  return client.get<unknown>(`/projects/${client.project}/http-apis/${endpointId}`);
+}
+
 export function getEndpointStatistics(client: ApidogClient): Promise<EndpointStatistics[]> {
   return client.get<EndpointStatistics[]>(`/projects/${client.project}/endpoint-statistics`);
 }
